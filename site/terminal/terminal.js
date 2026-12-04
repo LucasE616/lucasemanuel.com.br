@@ -718,6 +718,7 @@
       ["setup", "equipamentos e ferramentas"],
       ["curriculo", "experiência, formação, cursos e idiomas"],
       ["open <rede>", "github, linkedin, instagram ou whatsapp"],
+      ["ask <pergunta>", "pergunte sobre o Lucas (IA do Google Gemini)"],
     ]],
     ["Navegação", [
       ["ls, cd, pwd, tree", "explorar as \"pastas\" do site"],
@@ -785,6 +786,42 @@
       say(`Abrindo ${url}`, "t-dim");
       window.open(url, "_blank", "noopener");
     },
+
+    // IA (item 52): a pergunta vai para a Pages Function /api/perguntar, que guarda a chave do Gemini
+    // e responde só com o conteúdo do site. A resposta é texto puro (textContent).
+    ask: async (args) => {
+      const pergunta = args.join(" ").trim();
+      if (!pergunta) return say('uso: ask <pergunta>   (ex.: ask quais linguagens o Lucas usa?)', "t-err");
+      if (!askNoticeShown) {
+        say("As perguntas vão para o Google Gemini (plano gratuito, que pode usá-las para melhorar os produtos do Google). Não envie dados pessoais.", "t-dim");
+        askNoticeShown = true;
+      }
+      say("Pensando…", "t-dim");
+      let res;
+      let body = null;
+      try {
+        res = await fetch("/api/perguntar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pergunta }),
+          cache: "no-store",
+        });
+        body = await res.json().catch(() => null);
+      } catch {
+        return say("ask: sem conexão com o servidor.", "t-err");
+      }
+      if (aborted) throw new Abort();
+      // Servidor local (py -m http.server) não roda as Functions: responde 404 ou 501 sem JSON
+      if (!body) return say("ask: a IA só funciona no site publicado (ou com npx wrangler pages dev dist).", "t-err");
+      if (!res.ok || !body.resposta) return say(`ask: ${body.erro || `erro ${res.status}`}`, "t-err");
+      for (const lineText of body.resposta.split("\n")) {
+        print(lineText);
+        await sleep(40);
+      }
+      say("(resposta gerada por IA; confira em help, curriculo ou contato)", "t-dim");
+    },
+    perguntar: async (args) => cmds.ask(args),
+    gemini: async (args) => cmds.ask(args),
 
     ls: async (args) => {
       await loadData();
@@ -1069,6 +1106,7 @@
   };
 
   let compiled = false;
+  let askNoticeShown = false;
   const history = [];
   let hIndex = 0;
 
