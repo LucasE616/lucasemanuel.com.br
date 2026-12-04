@@ -5,3 +5,7 @@ Thumbs.db
 # Gerados
 dist/
 node_modules/
+
+# Segredos locais das Pages Functions (chave do Gemini) e cache do wrangler
+.dev.vars
+.wrangler/

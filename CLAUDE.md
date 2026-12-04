@@ -16,6 +16,14 @@ status dos itens no mesmo commit em que forem concluídos.
   Build: `node scripts/build.mjs`; saída: `dist`; branch de produção: `main`. Cada merge na `main` publica em cerca de 1 minuto,
   e cada branch ou PR ganha um preview em `<branch>.lucasemanuel.pages.dev`, com o link comentado no PR. A `develop`
   aparece em `dev.lucasemanuel.com.br`.
+- **Back-end (Pages Functions, desde 23/11/2026, item 52):** a pasta `functions/` da raiz vira rotas do próprio domínio, no
+  mesmo deploy do Pages (o Cloudflare gera o `_routes.json` só para elas; o resto continua estático). Hoje só existe
+  `functions/api/perguntar.js` (`POST /api/perguntar`), que repassa perguntas do terminal para a **API do Google Gemini**
+  (plano gratuito do Google AI Studio). A chave fica só no Cloudflare, como segredo `GEMINI_API_KEY` (produção e preview);
+  `GEMINI_MODEL` é opcional (padrão `gemini-3.5-flash-lite`, no topo do arquivo). **A chave nunca entra em `site/` nem no
+  Git.** O contexto da IA é o texto das páginas `/`, `/curriculo/`, `/setup/` e `/servicos/`, lido pelo `env.ASSETS`: a IA
+  só sabe o que está publicado (regra "Nunca inventar conteúdo pessoal"), e os contatos protegidos, que ficam no `script.js`,
+  não chegam a ela. Os `_headers` não valem para as Functions: os cabeçalhos da resposta ficam no próprio arquivo.
 - **Repositório:** https://github.com/LucasE616/lucasemanuel.com.br. O usuário do GitHub se escreve
   `LucasE616` (antes era `lucase616`, que ainda redireciona).
 - **Fluxo de trabalho (desde 27/10/2026):** `develop` é a branch padrão e vai para `dev.lucasemanuel.com.br`; `main` é a
@@ -41,8 +49,8 @@ status dos itens no mesmo commit em que forem concluídos.
 
 ## Estrutura
 
-Tudo o que é publicado fica em `site/`; os caminhos abaixo são relativos a ela. Na raiz ficam `scripts/build.mjs`, os `.md`,
-`LICENSE` e `.github/`.
+Tudo o que é publicado fica em `site/`; os caminhos abaixo são relativos a ela. Na raiz ficam `scripts/build.mjs`, `functions/`
+(Pages Functions, ver Stack), os `.md`, `LICENSE` e `.github/`.
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -52,7 +60,7 @@ Tudo o que é publicado fica em `site/`; os caminhos abaixo são relativos a ela
 | `servicos/index.html` | Página `/servicos` (item 37): desenvolvimento, formatação de PC (4 planos em cartões `.plans`), configuração, impressoras e scanners, e contato para contratar, fora do menu (link no rodapé), com o aviso `.paper-note` no topo (fora os planos, valores a combinar), no design do `/setup` com o amarelo do site |
 | `style.css` | Estilos compartilhados por todas as páginas (incluindo terminal e jogos) |
 | `404.html` | Página de erro (o Cloudflare Pages a serve em qualquer endereço inexistente): caminhos absolutos (`/style.css`), pois é servida em qualquer endereço |
-| `terminal/` | Página `/terminal` (item 23): `index.html` e `terminal.js`, com lista fechada de comandos (sem `eval`) e conteúdo lido de `/`, `/setup/` e `/curriculo/`. Tem painel de personalização (engrenagem na barra) |
+| `terminal/` | Página `/terminal` (item 23): `index.html` e `terminal.js`, com lista fechada de comandos (sem `eval`) e conteúdo lido de `/`, `/setup/` e `/curriculo/`. Tem painel de personalização (engrenagem na barra). O comando `ask <pergunta>` (apelidos `perguntar` e `gemini`, item 52) chama o `/api/perguntar` e mostra a resposta com `textContent`, com um aviso de privacidade na primeira pergunta da sessão |
 | `jogos/` | Página `/jogos` (item 30): jogo da velha, damas e carrinho, cada um numa `<section class="game" id="...">`, mostrados **um por vez em abas** pelo hash (`#velha`, padrão, `#damas` ou `#carrinho`; links com `data-game-tab`). Jogo novo = nova seção + nova aba, com o tabuleiro/canvas marcado com a classe `game-stage` (ver layout abaixo). `velha-ia.js` tem regras, IA e placar, e é usado também pelo terminal (`play velha`); `jogos.js` tem as abas e a interface da velha; `damas-ia.js` tem regras, IA e placar das damas (página, terminal e `damas-worker.js`, o Web Worker da IA); `damas.js` é a interface das damas; `carrinho.js` é o jogo de carrinho em canvas |
 | `cli` | Cartão de visita com cores ANSI: `curl lucasemanuel.com.br/cli` |
 | `sitemap.xml` | Mapa do site para os buscadores (item 49). Página nova entra nele; ao mudar uma página, atualize o `lastmod` dela |
@@ -68,7 +76,7 @@ Tudo o que é publicado fica em `site/`; os caminhos abaixo são relativos a ela
 | `offline/index.html` | Página "Sem conexão" (item 51), que o `sw.js` mostra offline no lugar de uma página nunca visitada. Caminhos absolutos, como a 404, e fora do `sitemap.xml` |
 | `fonts/` | JetBrains Mono (latin e latin-ext) e Chomsky em woff2, com as licenças OFL. Ver Fontes, em Visual |
 | `og-image.png` | Imagem de prévia dos links (item 49), 1200×630, uma só para o site todo: "le" em Verdana negrito `#f2f2f2` com cursor amarelo `#ffbb00` no fundo `#08070b`, sem foto (decisão do Lucas). Gerada com o Chrome headless (`--screenshot --window-size=1200,630`) a partir de um HTML fora do repositório. PNG porque as redes não aceitam SVG |
-| `ROADMAP.md` | Melhorias planejadas e correções (51 itens) |
+| `ROADMAP.md` | Melhorias planejadas e correções (52 itens) |
 
 ## Visual
 
@@ -240,6 +248,9 @@ Tudo o que é publicado fica em `site/`; os caminhos abaixo são relativos a ela
   preciso aumentar o `?v=` à mão.** Arquivo CSS/JS novo num HTML: use `?v=dev`. A versão é única porque os jogos repassam o `?v=`
   de um arquivo para outro (`damas-ia.js` → `damas-worker.js`). Histórico: no GitHub Pages (`max-age=600`), esquecer de trocar a
   versão quebrou o botão de tema em 26/09/2026.
+- **Testar a IA (item 52) localmente:** o `py -m http.server` não roda as Functions (o `ask` avisa isso). Crie um `.dev.vars`
+  na raiz com `GEMINI_API_KEY=...` (está no `.gitignore`), rode `node scripts/build.mjs` e `npx wrangler pages dev dist`
+  (abre em http://localhost:8788). Nada entra no repositório: o `npx` baixa o wrangler só na hora.
 - **Cache no teste local:** o navegador reaproveita `style.css` e `script.js` antigos. Antes de testar, force
   com `fetch(url, {cache: 'reload'})` ou troque o `href` com `?v=`. Isso já causou vários falsos alarmes.
 - **Painel de navegador oculto:** quando o painel está escondido, o Chromium congela a renderização, e
@@ -278,7 +289,12 @@ Testar em **1920×1080**, **1366×768**, **375×812** e **320×640**:
   `api.github.com`, usado pelo terminal). **Proibido:** `<script>` inline, `<style>` inline, atributo `style=""` no HTML ou via
   `setAttribute`, `on*=""` e recursos de terceiros sem atualizar o CSP. Mudar `.style.x` pelo JavaScript é permitido.
   Recurso novo de fora = nova origem no `_headers`, no mesmo PR, testada no preview (console sem `Refused to`). HSTS começa com
-  `max-age=86400`; aumentar para 1 ano depois de semanas sem problema (decisão do item 49).
+  `max-age=86400`; aumentar para 1 ano depois de semanas sem problema (decisão do item 49). O `/api/perguntar` é do próprio
+  domínio, então já está coberto pelo `connect-src 'self'`.
+- **IA do terminal (item 52):** falta o Lucas criar a chave no Google AI Studio e cadastrá-la como segredo `GEMINI_API_KEY`
+  no Cloudflare Pages (produção e preview). Sugerido: restringir a chave à "Generative Language API" no Google Cloud e criar
+  uma regra de rate limiting no Cloudflare (WAF) para `/api/perguntar`. A função já limita 8 perguntas por minuto por IP em
+  cada instância, aceita até 500 caracteres e recusa outras origens.
 - **Lembrete ao implementar o Cloudflare (item 40):** o HSTS foi ligado em 27/10/2026 (curto); falta o Lucas decidir
   o analytics (GA4 ou sem cookies). Os prós e contras estão em "HSTS" e "GA tags", no checklist do item 49.
 
@@ -331,3 +347,6 @@ Testar em **1920×1080**, **1366×768**, **375×812** e **320×640**:
 22. PWA (item 51, 16/11/2026): manifesto, ícones, service worker com página offline e comando de instalação na paleta.
     Testado com o Chrome headless (puppeteer) sobre o `dist/` com o CSP do `_headers`: instalável, sem erros no console,
     todas as páginas e o Web Worker das damas abrindo com o servidor desligado, e atualização do cache a cada build.
+23. IA no terminal (item 52, 23/11/2026): Pages Function `functions/api/perguntar.js` com a API gratuita do Google Gemini e o
+    comando `ask`. Testado com o Node (função com o Gemini simulado e o `dist/` real como contexto), jsdom (comando no
+    terminal) e `wrangler pages functions build`. Falta testar com a chave de verdade no preview.

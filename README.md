@@ -55,6 +55,14 @@ node scripts/build.mjs
 python -m http.server 5500 -d dist
 ```
 
+O comando `ask` do terminal (IA com o Google Gemini) depende de uma Pages Function, que o `http.server` não roda. Para
+testá-lo, crie um arquivo `.dev.vars` na raiz com `GEMINI_API_KEY=sua-chave` (ele fica fora do Git) e rode:
+
+```bash
+node scripts/build.mjs
+npx wrangler pages dev dist
+```
+
 ## Estrutura
 
 Tudo o que é publicado fica em `site/`:
@@ -81,6 +89,7 @@ Na raiz do repositório (fora do site):
 | Arquivo | Conteúdo |
 |---|---|
 | `scripts/build.mjs` | Build: copia `site/` para `dist/` e versiona o CSS e o JS |
+| `functions/` | Pages Functions (back-end no próprio domínio): `api/perguntar.js` liga o terminal à API do Google Gemini |
 | `.github/` | Template de PR e `CODEOWNERS` |
 | `PLANO-DE-MELHORIAS.md` | Plano de melhorias, com o status de cada item |
 | `ROADMAP.md` | Melhorias planejadas e correções |
